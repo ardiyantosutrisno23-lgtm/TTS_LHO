@@ -1,0 +1,1498 @@
+<!DOCTYPE html>
+<html lang="id" class="h-full bg-slate-950 text-slate-100">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>3D Teka-Teki Silang: Teks Laporan Hasil Observasi (Kelas 10 SMK)</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- FontAwesome Icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <!-- Google Fonts -->
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;600;700;800&family=Space+Grotesk:wght@500;700&display=swap" rel="stylesheet">
+    <!-- Three.js Library -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+    
+    <style>
+        body {
+            font-family: 'Plus Jakarta Sans', sans-serif;
+            overflow-x: hidden;
+            user-select: none;
+        }
+        .font-code {
+            font-family: 'Space Grotesk', monospace;
+        }
+        /* Custom Glowing Scrollbars */
+        ::-webkit-scrollbar {
+            width: 6px;
+            height: 6px;
+        }
+        ::-webkit-scrollbar-track {
+            background: rgba(15, 23, 42, 0.6);
+        }
+        ::-webkit-scrollbar-thumb {
+            background: rgba(14, 165, 233, 0.4);
+            border-radius: 9999px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: rgba(14, 165, 233, 0.8);
+        }
+        /* Visual depth glassmorphism */
+        .glass-panel {
+            background: rgba(15, 23, 42, 0.75);
+            backdrop-filter: blur(12px);
+            border: 1px solid rgba(56, 189, 248, 0.2);
+        }
+        .glass-card {
+            background: rgba(30, 41, 59, 0.6);
+            backdrop-filter: blur(8px);
+            border: 1px solid rgba(255, 255, 255, 0.08);
+        }
+        /* Subtle pulse keyframe */
+        @keyframes pulse-glow {
+            0%, 100% { box-shadow: 0 0 15px rgba(14, 165, 233, 0.3); }
+            50% { box-shadow: 0 0 25px rgba(14, 165, 233, 0.6); }
+        }
+        .glow-active {
+            animation: pulse-glow 2s infinite;
+        }
+    </style>
+</head>
+<body class="h-full flex flex-col bg-slate-950 text-slate-100 overflow-hidden">
+
+    <!-- Top Bar Navigation -->
+    <header class="h-16 border-b border-cyan-500/20 glass-panel px-4 lg:px-6 flex items-center justify-between z-20 shrink-0">
+        <div class="flex items-center gap-3">
+            <div class="w-10 h-10 rounded-xl bg-gradient-to-tr from-cyan-600 to-blue-500 flex items-center justify-center shadow-lg shadow-cyan-500/20 border border-cyan-300/30">
+                <i class="fa-solid fa-cubes text-white text-lg"></i>
+            </div>
+            <div>
+                <h1 class="font-bold text-base md:text-lg tracking-wide text-white flex items-center gap-2">
+                    TTS 3D: Laporan Hasil Observasi
+                    <span class="text-xs px-2.5 py-0.5 rounded-full bg-cyan-500/20 text-cyan-300 border border-cyan-500/30 font-mono">Kelas 10 SMK</span>
+                </h1>
+                <p class="text-xs text-slate-400 hidden sm:block">Media Pembelajaran Bahasa Indonesia Interactive Voxel</p>
+            </div>
+        </div>
+
+        <!-- Dashboard Stats & Tools -->
+        <div class="flex items-center gap-2 md:gap-4">
+            <div id="student-badge" class="hidden sm:flex glass-card px-3 py-1.5 rounded-lg items-center gap-2 border border-cyan-500/30 bg-cyan-950/40">
+                <i class="fa-solid fa-id-card text-cyan-400 text-sm"></i>
+                <div class="text-left leading-tight">
+                    <span id="display-student-name" class="font-bold text-xs text-white block">Siswa</span>
+                    <span id="display-student-class" class="text-[10px] text-cyan-300 font-mono block">Kelas 10</span>
+                </div>
+            </div>
+
+            <!-- Timer Display -->
+            <div class="glass-card px-3 py-1.5 rounded-lg flex items-center gap-2 border border-slate-700/50">
+                <i class="fa-regular fa-clock text-cyan-400 text-sm"></i>
+                <span id="timer-display" class="font-code font-bold text-sm text-cyan-200">00:00</span>
+            </div>
+
+            <!-- Score Display -->
+            <div class="glass-card px-3 py-1.5 rounded-lg flex items-center gap-2 border border-slate-700/50">
+                <i class="fa-solid fa-star text-amber-400 text-sm"></i>
+                <span id="score-display" class="font-code font-bold text-sm text-amber-200">0 PKT</span>
+            </div>
+
+            <!-- Audio Toggle -->
+            <button id="btn-audio" onclick="toggleAudio()" class="w-9 h-9 rounded-lg glass-card flex items-center justify-center hover:bg-slate-800 text-slate-300 hover:text-white transition">
+                <i class="fa-solid fa-volume-high text-sm"></i>
+            </button>
+
+            <button id="btn-keyboard" onclick="toggleVirtualKeyboard()" class="w-9 h-9 rounded-lg glass-card flex items-center justify-center hover:bg-slate-800 text-cyan-300 hover:text-white transition" title="Tampilkan/Sembunyikan Keyboard Layar">
+                <i class="fa-solid fa-keyboard text-sm"></i>
+            </button>
+
+            <!-- Learning Material Button -->
+            <button onclick="openModal('modal-materi')" class="px-3 py-1.5 rounded-lg bg-cyan-600 hover:bg-cyan-500 text-white text-xs md:text-sm font-semibold transition flex items-center gap-1.5 shadow-md shadow-cyan-600/30">
+                <i class="fa-solid fa-book-open"></i>
+                <span class="hidden md:inline">Materi LHO</span>
+            </button>
+
+            <!-- Help/Instructions Button -->
+            <button onclick="openModal('modal-bantuan')" class="w-9 h-9 rounded-lg glass-card flex items-center justify-center hover:bg-slate-800 text-slate-300 hover:text-white transition">
+                <i class="fa-solid fa-circle-question text-sm"></i>
+            </button>
+        </div>
+    </header>
+
+    <!-- Main Content Grid -->
+    <div class="flex-1 flex flex-col lg:flex-row relative overflow-hidden">
+        
+        <!-- 3D Canvas Viewport Container -->
+        <div class="flex-1 relative bg-gradient-to-b from-slate-950 via-slate-900 to-slate-950 overflow-hidden cursor-grab active:cursor-grabbing" id="canvas-container">
+            <!-- Canvas target -->
+            <canvas id="three-canvas" class="w-full h-full block"></canvas>
+
+            <!-- Floating 3D Controls Overlay -->
+            <div class="absolute top-4 left-4 z-10 flex flex-col gap-2">
+                <div class="glass-panel p-2 rounded-xl flex flex-col gap-1.5 shadow-xl">
+                    <button onclick="resetCameraView()" class="w-8 h-8 rounded-lg glass-card flex items-center justify-center hover:bg-cyan-500/20 text-slate-300 hover:text-cyan-300 transition" title="Reset Pandangan Kamera">
+                        <i class="fa-solid fa-compress text-xs"></i>
+                    </button>
+                    <button onclick="zoomCamera(0.8)" class="w-8 h-8 rounded-lg glass-card flex items-center justify-center hover:bg-cyan-500/20 text-slate-300 hover:text-cyan-300 transition" title="Perbesar">
+                        <i class="fa-solid fa-plus text-xs"></i>
+                    </button>
+                    <button onclick="zoomCamera(1.2)" class="w-8 h-8 rounded-lg glass-card flex items-center justify-center hover:bg-cyan-500/20 text-slate-300 hover:text-cyan-300 transition" title="Perkecil">
+                        <i class="fa-solid fa-minus text-xs"></i>
+                    </button>
+                </div>
+            </div>
+
+            <!-- Current Active Clue Banner Floating Top Center -->
+            <div class="absolute top-4 left-1/2 -translate-x-1/2 z-10 w-[92%] max-w-xl">
+                <div class="glass-panel p-3.5 rounded-2xl shadow-2xl border border-cyan-500/30 flex items-center justify-between gap-3 glow-active">
+                    <div class="flex items-center gap-3 overflow-hidden">
+                        <div id="clue-badge" class="w-9 h-9 shrink-0 rounded-xl bg-cyan-500 text-slate-950 font-extrabold flex items-center justify-center text-sm font-code">
+                            1M
+                        </div>
+                        <div class="overflow-hidden">
+                            <span id="clue-direction-label" class="text-[10px] uppercase font-bold tracking-wider text-cyan-400 block">Mendatar (9 Huruf)</span>
+                            <p id="active-clue-text" class="text-xs sm:text-sm font-semibold text-slate-100 truncate">Klik salah satu kotak atau soal untuk memulai!</p>
+                        </div>
+                    </div>
+                    <button onclick="useHint()" class="shrink-0 px-3 py-1.5 rounded-xl bg-amber-500/20 hover:bg-amber-500/30 text-amber-300 border border-amber-500/40 text-xs font-bold transition flex items-center gap-1.5">
+                        <i class="fa-solid fa-lightbulb"></i>
+                        <span class="hidden sm:inline">Bantuan</span>
+                    </button>
+                </div>
+            </div>
+
+            <!-- Mobile & Desktop Quick Virtual Keyboard Drawer Trigger -->
+            <div class="absolute bottom-4 left-1/2 -translate-x-1/2 z-10 flex gap-2">
+                <button onclick="toggleVirtualKeyboard()" class="px-4 py-2 rounded-xl glass-panel text-xs font-bold text-cyan-300 border border-cyan-500/30 shadow-lg flex items-center gap-2 hover:bg-cyan-500/20 active:scale-95 transition">
+                    <i class="fa-solid fa-keyboard"></i> Keyboard Layar
+                </button>
+            </div>
+        </div>
+
+        <!-- Right / Bottom Sidebar: Clues and Word List -->
+        <aside class="w-full lg:w-96 glass-panel border-t lg:border-t-0 lg:border-l border-slate-800 flex flex-col h-72 lg:h-auto z-10 shrink-0">
+            <!-- Sidebar Header Tabs -->
+            <div class="p-3 border-b border-slate-800 flex items-center justify-between bg-slate-900/60">
+                <h2 class="font-bold text-sm text-slate-200 flex items-center gap-2">
+                    <i class="fa-solid fa-list-check text-cyan-400"></i> Daftar Soal & Pertanyaan
+                </h2>
+                <span id="completion-progress" class="text-xs font-code font-bold text-emerald-400 bg-emerald-950/80 px-2 py-0.5 rounded-full border border-emerald-500/30">0/10 Terjawab</span>
+            </div>
+
+            <!-- Scrollable Clues List Container -->
+            <div class="flex-1 overflow-y-auto p-3 space-y-4">
+                <!-- Mendatar (Across) Section -->
+                <div>
+                    <h3 class="text-xs font-extrabold uppercase tracking-wider text-cyan-400 mb-2 flex items-center gap-1.5">
+                        <i class="fa-solid fa-arrow-right-long"></i> Mendatar (Across)
+                    </h3>
+                    <div id="across-clues-container" class="space-y-2">
+                        <!-- Dynamic Clues Cards inserted via JS -->
+                    </div>
+                </div>
+
+                <!-- Menurun (Down) Section -->
+                <div>
+                    <h3 class="text-xs font-extrabold uppercase tracking-wider text-indigo-400 mb-2 flex items-center gap-1.5">
+                        <i class="fa-solid fa-arrow-down-long"></i> Menurun (Down)
+                    </h3>
+                    <div id="down-clues-container" class="space-y-2">
+                        <!-- Dynamic Clues Cards inserted via JS -->
+                    </div>
+                </div>
+            </div>
+
+            <!-- Sidebar Footer Submit / Validate Button -->
+            <div class="p-3 border-t border-slate-800 bg-slate-900/80 flex gap-2">
+                <button onclick="checkAllAnswers()" class="flex-1 py-2.5 rounded-xl bg-gradient-to-r from-emerald-600 to-teal-500 hover:from-emerald-500 hover:to-teal-400 text-white font-bold text-sm shadow-lg shadow-emerald-600/20 transition flex items-center justify-center gap-2">
+                    <i class="fa-solid fa-square-check"></i> Periksa Semua Jawaban
+                </button>
+    <!-- On-screen Virtual Keyboard (Drawer for All Devices) -->
+    <div id="virtual-keyboard" class="fixed bottom-0 left-0 right-0 glass-panel border-t border-cyan-500/30 p-2 md:p-3 z-30 transition-transform transform translate-y-full shadow-2xl">
+        <div class="max-w-lg mx-auto space-y-1.5">
+            <div class="flex justify-between items-center px-1 mb-1">
+                <span class="text-[10px] md:text-xs font-bold text-cyan-400 uppercase tracking-wider flex items-center gap-1.5">
+                    <i class="fa-solid fa-keyboard"></i> Keyboard Layar Interactive
+                </span>
+                <button onclick="toggleVirtualKeyboard()" class="text-xs text-slate-400 hover:text-white px-2 py-1 rounded glass-card">
+                    <i class="fa-solid fa-xmark"></i> Tutup
+                </button>
+            </div>
+            <!-- Row 1 -->
+            <div class="flex justify-center gap-1">
+                <button onclick="handleVirtualKeyPress('Q')" class="vk-btn">Q</button>
+                <button onclick="handleVirtualKeyPress('W')" class="vk-btn">W</button>
+                <button onclick="handleVirtualKeyPress('E')" class="vk-btn">E</button>
+                <button onclick="handleVirtualKeyPress('R')" class="vk-btn">R</button>
+                <button onclick="handleVirtualKeyPress('T')" class="vk-btn">T</button>
+                <button onclick="handleVirtualKeyPress('Y')" class="vk-btn">Y</button>
+                <button onclick="handleVirtualKeyPress('U')" class="vk-btn">U</button>
+                <button onclick="handleVirtualKeyPress('I')" class="vk-btn">I</button>
+                <button onclick="handleVirtualKeyPress('O')" class="vk-btn">O</button>
+                <button onclick="handleVirtualKeyPress('P')" class="vk-btn">P</button>
+            </div>
+            <!-- Row 2 -->
+            <div class="flex justify-center gap-1">
+                <button onclick="handleVirtualKeyPress('A')" class="vk-btn">A</button>
+                <button onclick="handleVirtualKeyPress('S')" class="vk-btn">S</button>
+                <button onclick="handleVirtualKeyPress('D')" class="vk-btn">D</button>
+                <button onclick="handleVirtualKeyPress('F')" class="vk-btn">F</button>
+                <button onclick="handleVirtualKeyPress('G')" class="vk-btn">G</button>
+                <button onclick="handleVirtualKeyPress('H')" class="vk-btn">H</button>
+                <button onclick="handleVirtualKeyPress('J')" class="vk-btn">J</button>
+                <button onclick="handleVirtualKeyPress('K')" class="vk-btn">K</button>
+                <button onclick="handleVirtualKeyPress('L')" class="vk-btn">L</button>
+            </div>
+            <!-- Row 3 -->
+            <div class="flex justify-center gap-1">
+                <button onclick="handleVirtualKeyPress('BACKSPACE')" class="vk-btn bg-rose-900/50 hover:bg-rose-800 text-rose-200 border-rose-700/50 px-3"><i class="fa-solid fa-backspace"></i></button>
+                <button onclick="handleVirtualKeyPress('Z')" class="vk-btn">Z</button>
+                <button onclick="handleVirtualKeyPress('X')" class="vk-btn">X</button>
+                <button onclick="handleVirtualKeyPress('C')" class="vk-btn">C</button>
+                <button onclick="handleVirtualKeyPress('V')" class="vk-btn">V</button>
+                <button onclick="handleVirtualKeyPress('B')" class="vk-btn">B</button>
+                <button onclick="handleVirtualKeyPress('N')" class="vk-btn">N</button>
+                <button onclick="handleVirtualKeyPress('M')" class="vk-btn">M</button>
+                <button onclick="handleVirtualKeyPress('ENTER')" class="vk-btn bg-emerald-900/50 hover:bg-emerald-800 text-emerald-200 border-emerald-700/50 px-3"><i class="fa-solid fa-arrow-turn-down"></i></button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Virtual Keyboard Button Styling -->
+    <style>
+        .vk-btn {
+            @apply flex-1 h-10 rounded-lg glass-card border border-slate-700 text-white font-bold text-sm flex items-center justify-center active:scale-95 transition hover:bg-cyan-500/20 active:bg-cyan-500/40;
+        }
+    </style>
+
+    <!-- MODAL 0: Input Nama & Kelas Siswa (Di awal sebelum main) -->
+    <div id="modal-profil" class="fixed inset-0 bg-slate-950/90 backdrop-blur-md z-50 flex items-center justify-center p-4">
+        <div class="glass-panel w-full max-w-md rounded-2xl border border-cyan-500/40 flex flex-col shadow-2xl overflow-hidden animate-in zoom-in duration-300">
+            <div class="p-6 text-center bg-gradient-to-b from-cyan-950/80 to-slate-900/90 border-b border-cyan-500/20">
+                <div class="w-16 h-16 rounded-2xl bg-cyan-500/20 text-cyan-400 border border-cyan-500/40 mx-auto flex items-center justify-center text-3xl mb-3 shadow-xl">
+                    <i class="fa-solid fa-graduation-cap"></i>
+                </div>
+                <h2 class="text-xl font-extrabold text-white">Selamat Datang di TTS 3D LHO</h2>
+                <p class="text-xs text-cyan-300 mt-1">Bahasa Indonesia Kelas 10 SMK</p>
+            </div>
+
+            <form id="form-profil" onsubmit="startGameWithProfile(event)" class="p-6 space-y-4">
+                <div>
+                    <label for="input-nama" class="block text-xs font-bold uppercase tracking-wider text-cyan-400 mb-1">
+                        <i class="fa-solid fa-user text-xs mr-1"></i> Nama Lengkap Siswa
+                    </label>
+                    <input type="text" id="input-nama" required placeholder="Contoh: Ahmad Rizky" 
+                        class="w-full px-4 py-2.5 rounded-xl bg-slate-900/90 border border-slate-700 text-white placeholder-slate-500 focus:outline-none focus:border-cyan-400 focus:ring-1 focus:ring-cyan-400 text-sm">
+                </div>
+
+                <div>
+                    <label for="input-kelas" class="block text-xs font-bold uppercase tracking-wider text-cyan-400 mb-1">
+                        <i class="fa-solid fa-door-open text-xs mr-1"></i> Kelas / Keahlian SMK
+                    </label>
+                    <input type="text" id="input-kelas" required placeholder="Contoh: X TKR 1 / X RPL 2" 
+                        class="w-full px-4 py-2.5 rounded-xl bg-slate-900/90 border border-slate-700 text-white placeholder-slate-500 focus:outline-none focus:border-cyan-400 focus:ring-1 focus:ring-cyan-400 text-sm">
+                </div>
+
+                <div class="p-3 rounded-xl bg-slate-900/60 border border-cyan-500/20 text-[11px] text-slate-300 space-y-1">
+                    <div class="font-bold text-cyan-300 flex items-center gap-1">
+                        <i class="fa-solid fa-keyboard"></i> Kontrol Keyboard:
+                    </div>
+                    <ul class="list-disc list-inside space-y-0.5 text-slate-400">
+                        <li>Ketik <kbd class="px-1 py-0.2 rounded bg-slate-800 text-cyan-300 font-mono">A-Z</kbd> untuk mengisi huruf.</li>
+                        <li>Gunakan <kbd class="px-1 py-0.2 rounded bg-slate-800 text-cyan-300 font-mono">Panah (← ↑ → ↓)</kbd> untuk berpindah kotak.</li>
+                        <li>Tekan <kbd class="px-1 py-0.2 rounded bg-slate-800 text-cyan-300 font-mono">SPACE</kbd> untuk mengubah arah (Mendatar/Menurun).</li>
+                        <li>Tekan <kbd class="px-1 py-0.2 rounded bg-slate-800 text-cyan-300 font-mono">ENTER</kbd> untuk periksa jawaban.</li>
+                    </ul>
+                </div>
+
+                <button type="submit" class="w-full py-3 rounded-xl bg-gradient-to-r from-cyan-600 to-blue-600 hover:from-cyan-500 hover:to-blue-500 text-white font-bold text-sm shadow-lg shadow-cyan-600/30 transition flex items-center justify-center gap-2">
+                    <i class="fa-solid fa-play"></i> Mulai Bermain
+                </button>
+            </form>
+        </div>
+    </div>
+
+    <!-- MODAL 1: Ringkasan Materi Teks LHO (Kelas 10 SMK) -->
+    <div id="modal-materi" class="fixed inset-0 bg-slate-950/80 backdrop-blur-md z-50 flex items-center justify-center p-4 hidden">
+        <div class="glass-panel w-full max-w-3xl max-h-[85vh] rounded-2xl border border-cyan-500/30 flex flex-col shadow-2xl overflow-hidden animate-in fade-in zoom-in duration-200">
+            <div class="p-4 border-b border-slate-800 flex justify-between items-center bg-slate-900/80">
+                <h3 class="font-bold text-base md:text-lg text-cyan-300 flex items-center gap-2">
+                    <i class="fa-solid fa-book-bookmark"></i> Rangkuman Teks Laporan Hasil Observasi (LHO)
+                </h3>
+                <button onclick="closeModal('modal-materi')" class="w-8 h-8 rounded-lg glass-card text-slate-400 hover:text-white flex items-center justify-center">
+                    <i class="fa-solid fa-xmark"></i>
+                </button>
+            </div>
+            <div class="p-5 overflow-y-auto space-y-5 text-slate-300 text-sm leading-relaxed">
+                <!-- Concept 1 -->
+                <div class="glass-card p-4 rounded-xl border-l-4 border-cyan-500">
+                    <h4 class="font-bold text-white text-base mb-1 flex items-center gap-2">
+                        <i class="fa-solid fa-magnifying-glass text-cyan-400"></i> Pengertian & Sifat Utama
+                    </h4>
+                    <p class="text-xs sm:text-sm">Teks Laporan Hasil Observasi adalah teks yang memaparkan hasil pengamatan secara teliti, sistematis, dan faktual mengenai suatu objek (alat mesin bengkel, perangkat IT, tanaman, hewan, maupun fenomena sosial di lingkungan SMK).</p>
+                    <ul class="list-disc list-inside mt-2 text-xs text-slate-400 space-y-1">
+                         shadow-md font-semibold"><strong class="text-cyan-200">Objektif:</strong> Ditulis berdasarkan kenyataan tanpa pendapat pribadi/subjektif.
+                        <li><strong class="text-cyan-200">Faktual:</strong> Dapat dibuktikan kebenarannya dengan data dan bukti empiris.</li>
+                        <li><strong class="text-cyan-200">Sistematik:</strong> Disusun menurut struktur umum yang teratur.</li>
+                    </ul>
+                </div>
+
+                <!-- Concept 2 -->
+                <div class="glass-card p-4 rounded-xl border-l-4 border-indigo-500">
+                    <h4 class="font-bold text-white text-base mb-1 flex items-center gap-2">
+                        <i class="fa-solid fa-layer-group text-indigo-400"></i> Struktur Teks LHO
+                    </h4>
+                    <div class="grid grid-cols-1 md:grid-cols-3 gap-3 mt-2 text-xs">
+                        <div class="p-2.5 rounded-lg bg-slate-900/80 border border-slate-800">
+                            <span class="font-bold text-indigo-300 block mb-1">1. Pernyataan Umum / Klasifikasi</span>
+                            Memuat pembuka, pengertian umum, dan pengelompokan awal objek yang diamati.
+                        </div>
+                        <div class="p-2.5 rounded-lg bg-slate-900/80 border border-slate-800">
+                            <span class="font-bold text-indigo-300 block mb-1">2. Deskripsi Bagian</span>
+                            Memuat rincian fisik, keunikan, spesifikasi teknis, atau bagian-bagian khusus objek.
+                        </div>
+                        <div class="p-2.5 rounded-lg bg-slate-900/80 border border-slate-800">
+                            <span class="font-bold text-indigo-300 block mb-1">3. Deskripsi Manfaat / Simpulan</span>
+                            Memuat kegunaan objek bagi kehidupan/industri serta intisari penutup laporan.
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Concept 3 -->
+                <div class="glass-card p-4 rounded-xl border-l-4 border-emerald-500">
+                    <h4 class="font-bold text-white text-base mb-1 flex items-center gap-2">
+                        <i class="fa-solid fa-spell-check text-emerald-400"></i> Kaidah Kebahasaan Teks LHO
+                    </h4>
+                    <ul class="grid grid-cols-1 sm:grid-cols-2 gap-2 text-xs mt-2">
+                        <li class="bg-slate-900/60 p-2 rounded border border-slate-800"><strong class="text-emerald-300">Kalimat Definisi:</strong> Menjelaskan pengertian (kata kunci: <em>adalah, merupakan</em>).</li>
+                        <li class="bg-slate-900/60 p-2 rounded border border-slate-800"><strong class="text-emerald-300">Kalimat Deskripsi:</strong> Menggambarkan sifat/ciri fisik objek pengamatan.</li>
+                        <li class="bg-slate-900/60 p-2 rounded border border-slate-800"><strong class="text-emerald-300">Istilah Ilmiah/Teknis:</strong> Kata khusus bidang keahlian (misal: <em>karburator, memori RAM, fotosintesis</em>).</li>
+                        <li class="bg-slate-900/60 p-2 rounded border border-slate-800"><strong class="text-emerald-300">Verba & Nomina:</strong> Kata kerja tindakan dan kata benda spesifik.</li>
+                    </ul>
+                </div>
+            </div>
+            <div class="p-3 border-t border-slate-800 bg-slate-900/80 text-right">
+                <button onclick="closeModal('modal-materi')" class="px-4 py-2 rounded-xl bg-cyan-600 hover:bg-cyan-500 text-white font-bold text-xs transition">
+                    Pahami & Tutup
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- MODAL 2: Bantuan & Cara Bermain -->
+    <div id="modal-bantuan" class="fixed inset-0 bg-slate-950/80 backdrop-blur-md z-50 flex items-center justify-center p-4 hidden">
+        <div class="glass-panel w-full max-w-lg rounded-2xl border border-cyan-500/30 flex flex-col shadow-2xl overflow-hidden">
+            <div class="p-4 border-b border-slate-800 flex justify-between items-center bg-slate-900/80">
+                <h3 class="font-bold text-base text-cyan-300 flex items-center gap-2">
+                    <i class="fa-solid fa-gamepad"></i> Petunjuk Permainan 3D
+                </h3>
+                <button onclick="closeModal('modal-bantuan')" class="w-8 h-8 rounded-lg glass-card text-slate-400 hover:text-white flex items-center justify-center">
+                    <i class="fa-solid fa-xmark"></i>
+                </button>
+            </div>
+            <div class="p-5 space-y-3 text-xs sm:text-sm text-slate-300 leading-relaxed">
+                <div class="flex items-start gap-3">
+                    <div class="w-7 h-7 rounded-lg bg-cyan-500/20 text-cyan-300 font-bold flex items-center justify-center shrink-0">1</div>
+                    <p><strong class="text-white">Rotasi Kamera 3D:</strong> Klik & tahan tombol mouse kiri (atau sentuh & geser pada HP) untuk memutar papan teka-teki silang 3D.</p>
+                </div>
+                <div class="flex items-start gap-3">
+                    <div class="w-7 h-7 rounded-lg bg-cyan-500/20 text-cyan-300 font-bold flex items-center justify-center shrink-0">2</div>
+                    <p><strong class="text-white">Memilih Kotak:</strong> Klik kotak 3D di papan atau klik salah satu soal pada panel kanan untuk menyorot kata yang ingin diisi.</p>
+                </div>
+                <div class="flex items-start gap-3">
+                    <div class="w-7 h-7 rounded-lg bg-cyan-500/20 text-cyan-300 font-bold flex items-center justify-center shrink-0">3</div>
+                    <p><strong class="text-white">Ketik Jawaban:</strong> Gunakan keyboard PC atau keyboard layar untuk memasukkan huruf. Tekan <code class="px-1.5 py-0.5 rounded bg-slate-800 text-cyan-300 font-mono">BACKSPACE</code> untuk menghapus.</p>
+                </div>
+                <div class="flex items-start gap-3">
+                    <div class="w-7 h-7 rounded-lg bg-cyan-500/20 text-cyan-300 font-bold flex items-center justify-center shrink-0">4</div>
+                    <p><strong class="text-white">Fitur Bantuan:</strong> Gunakan tombol <i class="fa-solid fa-lightbulb text-amber-400"></i> Bantuan jika menemui kesulitan (akan mengurangi 50 poin).</p>
+                </div>
+            </div>
+            <div class="p-3 border-t border-slate-800 bg-slate-900/80 text-right">
+                <button onclick="closeModal('modal-bantuan')" class="px-4 py-2 rounded-xl bg-cyan-600 hover:bg-cyan-500 text-white font-bold text-xs transition">
+                    Mengerti
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- MODAL 3: Summary Hasil Evaluasi & Nilai Guru -->
+    <div id="modal-selesai" class="fixed inset-0 bg-slate-950/85 backdrop-blur-lg z-50 flex items-center justify-center p-4 hidden">
+        <div class="glass-panel w-full max-w-xl rounded-2xl border border-emerald-500/40 flex flex-col shadow-2xl overflow-hidden animate-in zoom-in duration-300">
+            <div class="p-6 text-center bg-gradient-to-b from-emerald-950/60 to-slate-900/90 border-b border-emerald-500/20">
+                <div class="w-16 h-16 rounded-2xl bg-emerald-500/20 text-emerald-400 border border-emerald-500/40 mx-auto flex items-center justify-center text-3xl mb-3 shadow-xl">
+                    <i class="fa-solid fa-trophy"></i>
+                </div>
+                <h3 class="text-2xl font-extrabold text-white">Selamat! Permainan Selesai</h3>
+                <p class="text-xs text-emerald-300 mt-1">Laporan Hasil Observasi (LHO) Kelas 10 SMK</p>
+
+                <!-- Bintang Penilaian -->
+                <div id="stars-container" class="flex justify-center gap-2 mt-3 text-2xl text-amber-400">
+                    <i class="fa-solid fa-star"></i>
+                    <i class="fa-solid fa-star"></i>
+                    <i class="fa-solid fa-star"></i>
+                </div>
+            </div>
+
+            <div class="p-6 space-y-4 text-slate-200 text-sm">
+                <div class="glass-card p-3 rounded-xl border border-cyan-500/30 bg-cyan-950/20 flex items-center justify-between">
+                    <div class="flex items-center gap-2">
+                        <i class="fa-solid fa-id-card text-cyan-400 text-lg"></i>
+                        <div>
+                            <span id="summary-student-name" class="font-bold text-sm text-white block">Nama Siswa</span>
+                            <span id="summary-student-class" class="text-xs text-cyan-300 font-mono block">Kelas</span>
+                        </div>
+                    </div>
+                    <span class="px-2.5 py-1 rounded-md bg-cyan-500/20 text-cyan-300 text-xs font-bold border border-cyan-500/30">
+                        Teks LHO Kelas 10
+                    </span>
+                </div>
+
+                <div class="grid grid-cols-3 gap-3 text-center">
+                    <div class="glass-card p-3 rounded-xl border border-slate-700/60">
+                        <span class="text-[10px] text-slate-400 uppercase tracking-wider block font-bold">Skor Akhir</span>
+                        <span id="final-score" class="text-xl font-bold font-code text-cyan-300">1000</span>
+                    </div>
+                    <div class="glass-card p-3 rounded-xl border border-slate-700/60">
+                        <span class="text-[10px] text-slate-400 uppercase tracking-wider block font-bold">Waktu</span>
+                        <span id="final-time" class="text-xl font-bold font-code text-emerald-300">03:45</span>
+                    </div>
+                    <div class="glass-card p-3 rounded-xl border border-slate-700/60">
+                        <span class="text-[10px] text-slate-400 uppercase tracking-wider block font-bold">Akurasi</span>
+                        <span id="final-accuracy" class="text-xl font-bold font-code text-amber-300">100%</span>
+                    </div>
+                </div>
+
+                <!-- Feedback Nilai Guru -->
+                <div class="p-4 rounded-xl bg-slate-900/80 border border-cyan-500/20">
+                    <h4 class="font-bold text-xs uppercase tracking-wider text-cyan-400 mb-1 flex items-center gap-1.5">
+                        <i class="fa-solid fa-user-graduate"></i> Catatan Evaluasi Guru:
+                    </h4>
+                    <p id="teacher-feedback" class="text-xs text-slate-300 leading-relaxed italic">
+                        "Luar biasa! Kamu telah menguasai seluruh konsep struktur, sifat, dan kaidah kebahasaan Teks Laporan Hasil Observasi dengan sangat akurat!"
+                    </p>
+                </div>
+            </div>
+
+            <div class="p-4 border-t border-slate-800 bg-slate-900/90 flex gap-3">
+                <button onclick="restartGame()" class="flex-1 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-white font-bold text-xs transition flex items-center justify-center gap-2 border border-slate-700">
+                    <i class="fa-solid fa-rotate-right"></i> Main Lagi
+                </button>
+                <button onclick="closeModal('modal-selesai')" class="flex-1 py-2.5 rounded-xl bg-cyan-600 hover:bg-cyan-500 text-white font-bold text-xs transition flex items-center justify-center gap-2">
+                    <i class="fa-solid fa-check"></i> Selesai
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        /**
+         * Crossword Dataset: Teks Laporan Hasil Observasi (Kelas 10 SMK)
+         * Carefully verified 2D grid matrix coordinates for flawless overlapping!
+         */
+        const PUZZLE_WORDS = [
+            {
+                id: 1,
+                number: 1,
+                word: "OBSERVASI",
+                orientation: "across",
+                row: 0,
+                col: 1,
+                clue: "Pengamatan langsung terhadap objek di lingkungan SMK (seperti bengkel/lab) secara teliti.",
+                explanation: "Observasi adalah proses mengamati objek secara langsung untuk mengumpulkan data faktual."
+            },
+            {
+                id: 2,
+                number: 1,
+                word: "OBJEKTIF",
+                orientation: "down",
+                row: 0,
+                col: 1,
+                clue: "Sifat laporan yang ditulis berdasarkan fakta kenyataan tanpa dipengaruhi pendapat pribadi.",
+                explanation: "Objektif berarti menyampaikan kenyataan apa adanya tanpa rekayasa atau asumsi subjektif."
+            },
+            {
+                id: 3,
+                number: 2,
+                word: "DEFINISI",
+                orientation: "across",
+                row: 3,
+                col: 0,
+                clue: "Kalimat yang menjelaskan pengertian umum objek (menggunakan kata 'adalah' atau 'merupakan').",
+                explanation: "Kalimat definisi berfungsi memberikan deskripsi umum identitas objek yang diamati."
+            },
+            {
+                id: 4,
+                number: 3,
+                word: "FAKTA",
+                orientation: "across",
+                row: 7,
+                col: 1,
+                clue: "Peristiwa atau keadaan yang benar-benar terjadi dan dapat dibuktikan kebenarannya.",
+                explanation: "Fakta adalah landasan utama isi Teks LHO agar laporan dapat dipertanggungjawabkan."
+            },
+            {
+                id: 5,
+                number: 4,
+                word: "ILMIAH",
+                orientation: "down",
+                row: 3,
+                col: 5,
+                clue: "Sifat kebahasaan LHO yang menggunakan istilah teknis bidang ilmu/keahlian tertentu.",
+                explanation: "Sifat ilmiah ditunjukkan dengan penggunaan peristilahan baku sesuai disiplin ilmu."
+            },
+            {
+                id: 6,
+                number: 5,
+                word: "SIMPULAN",
+                orientation: "down",
+                row: 0,
+                col: 8,
+                clue: "Bagian penutup laporan yang memuat intisari atau rangkuman dari hasil pengamatan.",
+                explanation: "Simpulan menyajikan ringkasan singkat hasil pengamatan dari bagian awal hingga akhir."
+            },
+            {
+                id: 7,
+                number: 6,
+                word: "MANFAAT",
+                orientation: "across",
+                row: 2,
+                col: 8,
+                clue: "Bagian LHO yang menjelaskan kegunaan atau fungsi objek bagi kehidupan atau dunia industri.",
+                explanation: "Deskripsi manfaat memaparkan fungsi positif objek yang telah diamati."
+            },
+            {
+                id: 8,
+                number: 7,
+                word: "KLASIFIKASI",
+                orientation: "across",
+                row: 5,
+                col: 7,
+                clue: "Pengelompokan objek pengamatan berdasarkan kriteria atau ciri-ciri khusus tertentu.",
+                explanation: "Klasifikasi membagi objek besar menjadi beberapa kategori yang lebih spesifik."
+            },
+            {
+                id: 9,
+                number: 8,
+                word: "ISTILAH",
+                orientation: "down",
+                row: 5,
+                col: 11,
+                clue: "Kata teknis yang memiliki makna khusus dalam bidang keahlian (contoh: otomotif, informatika).",
+                explanation: "Istilah teknis memperjelas spesifikasi objek vokasi/SMK secara akurat."
+            },
+            {
+                id: 10,
+                number: 9,
+                word: "DESKRIPSI",
+                orientation: "across",
+                row: 8,
+                col: 6,
+                clue: "Struktur LHO yang menjelaskan secara rinci bagian-bagian, keunikan, atau sifat objek.",
+                explanation: "Deskripsi bagian merinci gambaran fisik dan sifat khusus objek secara detail."
+            }
+        ];
+
+        // Game State Variables
+        let activeWordIndex = 0;
+        let activeCellPos = { row: 0, col: 1 };
+        let gridMatrix = {}; // key: "r,c" -> cell object
+        let score = 0;
+        let timerSeconds = 0;
+        let timerInterval = null;
+        let hintUsedCount = 0;
+        let audioEnabled = true;
+
+        let studentName = "";
+        let studentClass = "";
+
+        // Web Audio Synthesizer (No external sound files required)
+        const audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+
+        function playSound(type) {
+            if (!audioEnabled || !audioCtx) return;
+            try {
+                if (audioCtx.state === 'suspended') audioCtx.resume();
+                const osc = audioCtx.createOscillator();
+                const gain = audioCtx.createGain();
+                osc.connect(gain);
+                gain.connect(audioCtx.destination);
+
+                const now = audioCtx.currentTime;
+
+                if (type === 'type') {
+                    osc.type = 'sine';
+                    osc.frequency.setValueAtTime(400, now);
+                    osc.frequency.exponentialRampToValueAtTime(800, now + 0.05);
+                    gain.gain.setValueAtTime(0.1, now);
+                    gain.gain.exponentialRampToValueAtTime(0.01, now + 0.05);
+                    osc.start(now);
+                    osc.stop(now + 0.05);
+                } else if (type === 'select') {
+                    osc.type = 'triangle';
+                    osc.frequency.setValueAtTime(300, now);
+                    gain.gain.setValueAtTime(0.08, now);
+                    gain.gain.exponentialRampToValueAtTime(0.01, now + 0.08);
+                    osc.start(now);
+                    osc.stop(now + 0.08);
+                } else if (type === 'success') {
+                    osc.type = 'sine';
+                    osc.frequency.setValueAtTime(523.25, now); // C5
+                    osc.frequency.setValueAtTime(659.25, now + 0.1); // E5
+                    osc.frequency.setValueAtTime(783.99, now + 0.2); // G5
+                    gain.gain.setValueAtTime(0.15, now);
+                    gain.gain.exponentialRampToValueAtTime(0.01, now + 0.35);
+                    osc.start(now);
+                    osc.stop(now + 0.35);
+                } else if (type === 'win') {
+                    osc.type = 'triangle';
+                    osc.frequency.setValueAtTime(440, now);
+                    osc.frequency.setValueAtTime(554.37, now + 0.15);
+                    osc.frequency.setValueAtTime(659.25, now + 0.3);
+                    osc.frequency.setValueAtTime(880, now + 0.45);
+                    gain.gain.setValueAtTime(0.2, now);
+                    gain.gain.exponentialRampToValueAtTime(0.01, now + 0.7);
+                    osc.start(now);
+                    osc.stop(now + 0.7);
+                }
+            } catch (e) {
+                console.log("Audio play error:", e);
+            }
+        }
+
+        function toggleAudio() {
+            audioEnabled = !audioEnabled;
+            const btn = document.getElementById('btn-audio');
+            btn.innerHTML = audioEnabled ? '<i class="fa-solid fa-volume-high text-sm"></i>' : '<i class="fa-solid fa-volume-xmark text-sm text-rose-400"></i>';
+        }
+
+        // Three.js 3D Engine Variables
+        let scene, camera, renderer;
+        let voxelMeshes = {}; // key: "r,c" -> Mesh object
+        let raycaster, mouse;
+        let targetCameraPos = { x: 0, y: 14, z: 12 };
+        let currentCameraPos = { x: 0, y: 14, z: 12 };
+        let isMouseDown = false;
+        let previousMousePosition = { x: 0, y: 0 };
+        let sceneGroup;
+
+        // Color Constants for 3D Voxels
+        const COLOR_NORMAL = 0x1e293b;     // Slate dark
+        const COLOR_BORDER = 0x38bdf8;     // Cyan border
+        const COLOR_ACTIVE_WORD = 0x0284c7; // Deep cyan
+        const COLOR_ACTIVE_CELL = 0xf59e0b; // Amber highlight
+        const COLOR_CORRECT = 0x10b981;    // Emerald green
+
+        function initThreeJS() {
+            const container = document.getElementById('canvas-container');
+            const canvas = document.getElementById('three-canvas');
+
+            // Scene
+            scene = new THREE.Scene();
+            scene.background = new THREE.Color(0x030712);
+            scene.fog = new THREE.FogExp2(0x030712, 0.025);
+
+            // Camera
+            camera = new THREE.PerspectiveCamera(45, container.clientWidth / container.clientHeight, 0.1, 1000);
+            camera.position.set(0, 16, 16);
+            camera.lookAt(0, 0, 0);
+
+            // Renderer
+            renderer = new THREE.WebGLRenderer({ canvas: canvas, antialias: true, alpha: true });
+            renderer.setSize(container.clientWidth, container.clientHeight);
+            renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+            renderer.shadowMap.enabled = true;
+            renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+
+            // Group containing all 3D Crossword elements
+            sceneGroup = new THREE.Group();
+            scene.add(sceneGroup);
+
+            // Lighting Setup
+            const ambientLight = new THREE.AmbientLight(0xffffff, 0.7);
+            scene.add(ambientLight);
+
+            const dirLight = new THREE.DirectionalLight(0x38bdf8, 1.2);
+            dirLight.position.set(10, 20, 10);
+            dirLight.castShadow = true;
+            dirLight.shadow.mapSize.width = 1024;
+            dirLight.shadow.mapSize.height = 1024;
+            scene.add(dirLight);
+
+            const pointLight = new THREE.PointLight(0xa855f7, 1.5, 30);
+            pointLight.position.set(-10, 10, -5);
+            scene.add(pointLight);
+
+            // Holographic Workbench Grid Floor
+            const gridHelper = new THREE.GridHelper(30, 30, 0x06b6d4, 0x1e293b);
+            gridHelper.position.y = -0.6;
+            sceneGroup.add(gridHelper);
+
+            // Floating Ambient Particles
+            createAmbientParticles();
+
+            // Raycaster for mouse picking
+            raycaster = new THREE.Raycaster();
+            mouse = new THREE.Vector2();
+
+            // Event Listeners for 3D interaction
+            canvas.addEventListener('mousedown', onPointerDown);
+            canvas.addEventListener('mousemove', onPointerMove);
+            canvas.addEventListener('mouseup', onPointerUp);
+            canvas.addEventListener('touchstart', onTouchStart, { passive: false });
+            canvas.addEventListener('touchmove', onTouchMove, { passive: false });
+            canvas.addEventListener('touchend', onPointerUp);
+
+            window.addEventListener('resize', onWindowResize);
+        }
+
+        // Create canvas dynamic texture for 3D letters and numbers
+        function createCellTexture(letter, number, state = 'normal') {
+            const canvas = document.createElement('canvas');
+            canvas.width = 256;
+            canvas.height = 256;
+            const ctx = canvas.getContext('2d');
+
+            // Background Fill
+            let bgColor = '#1e293b';
+            let borderColor = '#38bdf8';
+            let textColor = '#ffffff';
+
+            if (state === 'active-cell') {
+                bgColor = '#d97706'; // Amber
+                borderColor = '#fbbf24';
+                textColor = '#ffffff';
+            } else if (state === 'active-word') {
+                bgColor = '#0284c7'; // Cyan
+                borderColor = '#38bdf8';
+                textColor = '#ffffff';
+            } else if (state === 'correct') {
+                bgColor = '#059669'; // Emerald
+                borderColor = '#34d399';
+                textColor = '#ffffff';
+            }
+
+            // Fill Box
+            ctx.fillStyle = bgColor;
+            ctx.fillRect(0, 0, 256, 256);
+
+            // Draw Border Glow
+            ctx.lineWidth = 12;
+            ctx.strokeStyle = borderColor;
+            ctx.strokeRect(6, 6, 244, 244);
+
+            // Draw Number in top-left if present
+            if (number) {
+                ctx.fillStyle = '#67e8f9';
+                ctx.font = 'bold 36px "Space Grotesk", sans-serif';
+                ctx.fillText(number.toString(), 20, 48);
+            }
+
+            // Draw Letter in center
+            if (letter) {
+                ctx.fillStyle = textColor;
+                ctx.font = 'bold 120px "Plus Jakarta Sans", sans-serif';
+                ctx.textAlign = 'center';
+                ctx.textBaseline = 'middle';
+                ctx.fillText(letter.toUpperCase(), 128, 138);
+            }
+
+            const texture = new THREE.CanvasTexture(canvas);
+            texture.needsUpdate = true;
+            return texture;
+        }
+
+        // Build 3D Voxels for the Crossword
+        function build3DCrossword() {
+            // First construct logical matrix
+            gridMatrix = {};
+
+            PUZZLE_WORDS.forEach((item) => {
+                const letters = item.word.split('');
+                let r = item.row;
+                let c = item.col;
+
+                for (let i = 0; i < letters.length; i++) {
+                    const key = `${r},${c}`;
+                    if (!gridMatrix[key]) {
+                        gridMatrix[key] = {
+                            row: r,
+                            col: c,
+                            correctLetter: letters[i],
+                            userLetter: '',
+                            words: [],
+                            number: null,
+                            isCorrect: false
+                        };
+                    }
+                    gridMatrix[key].words.push(item.id);
+
+                    if (i === 0) {
+                        gridMatrix[key].number = item.number;
+                    }
+
+                    if (item.orientation === 'across') c++;
+                    else r++;
+                }
+            });
+
+            // Calculate Grid Center offset
+            let minR = Infinity, maxR = -Infinity, minC = Infinity, maxC = -Infinity;
+            Object.keys(gridMatrix).forEach(key => {
+                const [r, c] = key.split(',').map(Number);
+                if (r < minR) minR = r;
+                if (r > maxR) maxR = r;
+                if (c < minC) minC = c;
+                if (c > maxC) maxC = c;
+            });
+
+            const centerR = (minR + maxR) / 2;
+            const centerC = (minC + maxC) / 2;
+
+            // Geometry & Material Templates
+            const geometry = new THREE.BoxGeometry(1, 0.4, 1);
+
+            Object.keys(gridMatrix).forEach(key => {
+                const cell = gridMatrix[key];
+                const texture = createCellTexture(cell.userLetter, cell.number, 'normal');
+
+                // Apply texture to top face (index 2 in cube materials array)
+                const materials = [
+                    new THREE.MeshStandardMaterial({ color: 0x0f172a, roughness: 0.3 }), // Right
+                    new THREE.MeshStandardMaterial({ color: 0x0f172a, roughness: 0.3 }), // Left
+                    new THREE.MeshStandardMaterial({ map: texture, roughness: 0.2 }),   // Top
+                    new THREE.MeshStandardMaterial({ color: 0x020617, roughness: 0.5 }), // Bottom
+                    new THREE.MeshStandardMaterial({ color: 0x0f172a, roughness: 0.3 }), // Front
+                    new THREE.MeshStandardMaterial({ color: 0x0f172a, roughness: 0.3 })  // Back
+                ];
+
+                const mesh = new THREE.Mesh(geometry, materials);
+
+                // Position calculation (centered around origin)
+                const posX = (cell.col - centerC) * 1.15;
+                const posZ = (cell.row - centerR) * 1.15;
+
+                mesh.position.set(posX, 0, posZ);
+                mesh.castShadow = true;
+                mesh.receiveShadow = true;
+
+                mesh.userData = { row: cell.row, col: cell.col, key: key };
+
+                sceneGroup.add(mesh);
+                voxelMeshes[key] = mesh;
+            });
+        }
+
+        // Ambient particles effect
+        function createAmbientParticles() {
+            const particleCount = 100;
+            const pGeometry = new THREE.BufferGeometry();
+            const positions = new Float32Array(particleCount * 3);
+
+            for (let i = 0; i < particleCount * 3; i += 3) {
+                positions[i] = (Math.random() - 0.5) * 40;
+                positions[i + 1] = Math.random() * 20;
+                positions[i + 2] = (Math.random() - 0.5) * 40;
+            }
+
+            pGeometry.setAttribute('position', new THREE.BufferAttribute(positions, 3));
+            const pMaterial = new THREE.PointsMaterial({
+                color: 0x38bdf8,
+                size: 0.15,
+                transparent: true,
+                opacity: 0.6
+            });
+
+            const particles = new THREE.Points(pGeometry, pMaterial);
+            sceneGroup.add(particles);
+        }
+
+        // Refresh all 3D Voxels' appearance based on current game selection state
+        function update3DVoxelsVisuals() {
+            const activeWord = PUZZLE_WORDS[activeWordIndex];
+
+            // Get list of cells belonging to active word
+            const activeWordKeys = [];
+            let r = activeWord.row;
+            let c = activeWord.col;
+            for (let i = 0; i < activeWord.word.length; i++) {
+                activeWordKeys.push(`${r},${c}`);
+                if (activeWord.orientation === 'across') c++;
+                else r++;
+            }
+
+            Object.keys(gridMatrix).forEach(key => {
+                const cell = gridMatrix[key];
+                const mesh = voxelMeshes[key];
+                if (!mesh) return;
+
+                let state = 'normal';
+
+                if (cell.isCorrect) {
+                    state = 'correct';
+                } else if (cell.row === activeCellPos.row && cell.col === activeCellPos.col) {
+                    state = 'active-cell';
+                } else if (activeWordKeys.includes(key)) {
+                    state = 'active-word';
+                }
+
+                // Update dynamic top texture
+                const newTexture = createCellTexture(cell.userLetter, cell.number, state);
+                mesh.material[2].map = newTexture;
+                mesh.material[2].needsUpdate = true;
+
+                // Subtle vertical bounce animation for active cell
+                if (state === 'active-cell') {
+                    mesh.position.y = 0.25;
+                } else if (state === 'active-word') {
+                    mesh.position.y = 0.1;
+                } else {
+                    mesh.position.y = 0;
+                }
+            });
+        }
+
+        // Focus 3D Camera smoothly to active word area
+        function focusCameraOnActiveWord() {
+            const activeWord = PUZZLE_WORDS[activeWordIndex];
+            const activeKey = `${activeCellPos.row},${activeCellPos.col}`;
+            const activeMesh = voxelMeshes[activeKey];
+
+            if (activeMesh) {
+                targetCameraPos = {
+                    x: activeMesh.position.x * 0.6,
+                    y: 12,
+                    z: activeMesh.position.z + 10
+                };
+            }
+        }
+
+        // Mouse/Touch Interaction Controls for 3D Scene
+        function onPointerDown(e) {
+            isMouseDown = true;
+            previousMousePosition = { x: e.clientX || e.touches[0].clientX, y: e.clientY || e.touches[0].clientY };
+
+            // Check if clicked a 3D block
+            const rect = renderer.domElement.getBoundingClientRect();
+            const clientX = e.clientX || e.touches[0].clientX;
+            const clientY = e.clientY || e.touches[0].clientY;
+
+            mouse.x = ((clientX - rect.left) / rect.width) * 2 - 1;
+            mouse.y = -((clientY - rect.top) / rect.height) * 2 + 1;
+
+            raycaster.setFromCamera(mouse, camera);
+            const intersects = raycaster.intersectObjects(Object.values(voxelMeshes));
+
+            if (intersects.length > 0) {
+                const clickedMesh = intersects[0].object;
+                const { row, col, key } = clickedMesh.userData;
+
+                // Find associated word
+                const cell = gridMatrix[key];
+                if (cell && cell.words.length > 0) {
+                    playSound('select');
+                    activeCellPos = { row, col };
+
+                    // If cell is already in active word, toggle to second word if exists
+                    if (cell.words.includes(PUZZLE_WORDS[activeWordIndex].id) && cell.words.length > 1) {
+                        const otherWordId = cell.words.find(id => id !== PUZZLE_WORDS[activeWordIndex].id);
+                        activeWordIndex = PUZZLE_WORDS.findIndex(w => w.id === otherWordId);
+                    } else {
+                        activeWordIndex = PUZZLE_WORDS.findIndex(w => w.id === cell.words[0]);
+                    }
+
+                    updateGameUI();
+                    showVirtualKeyboard();
+                }
+            }
+        }
+
+        function onPointerMove(e) {
+            if (!isMouseDown) return;
+
+            const clientX = e.clientX || (e.touches && e.touches[0].clientX);
+            const clientY = e.clientY || (e.touches && e.touches[0].clientY);
+
+            if (!clientX || !clientY) return;
+
+            const deltaX = clientX - previousMousePosition.x;
+            const deltaY = clientY - previousMousePosition.y;
+
+            sceneGroup.rotation.y += deltaX * 0.008;
+            sceneGroup.rotation.x += deltaY * 0.005;
+
+            // Clamp vertical rotation
+            sceneGroup.rotation.x = Math.max(-0.5, Math.min(0.8, sceneGroup.rotation.x));
+
+            previousMousePosition = { x: clientX, y: clientY };
+        }
+
+        function onPointerUp() {
+            isMouseDown = false;
+        }
+
+        function onTouchStart(e) {
+            if (e.touches.length === 1) {
+                onPointerDown(e);
+            }
+        }
+
+        function onTouchMove(e) {
+            if (e.touches.length === 1) {
+                onPointerMove(e);
+            }
+        }
+
+        function resetCameraView() {
+            sceneGroup.rotation.set(0, 0, 0);
+            camera.position.set(0, 16, 16);
+            camera.lookAt(0, 0, 0);
+        }
+
+        function zoomCamera(factor) {
+            camera.position.multiplyScalar(factor);
+        }
+
+        function onWindowResize() {
+            const container = document.getElementById('canvas-container');
+            if (!container) return;
+            camera.aspect = container.clientWidth / container.clientHeight;
+            camera.updateProjectionMatrix();
+            renderer.setSize(container.clientWidth, container.clientHeight);
+        }
+
+        // Render Clues List in Right Sidebar
+        function renderCluesList() {
+            const acrossContainer = document.getElementById('across-clues-container');
+            const downContainer = document.getElementById('down-clues-container');
+
+            acrossContainer.innerHTML = '';
+            downContainer.innerHTML = '';
+
+            PUZZLE_WORDS.forEach((item, index) => {
+                const isActive = index === activeWordIndex;
+                const isWordCompleted = isWordCorrect(item);
+
+                const cardHtml = `
+                    <div onclick="selectWord(${index})" class="p-3 rounded-xl cursor-pointer transition border ${
+                        isActive
+                            ? 'bg-cyan-950/80 border-cyan-400 shadow-md shadow-cyan-500/10'
+                            : isWordCompleted
+                            ? 'bg-emerald-950/40 border-emerald-500/40 opacity-80'
+                            : 'glass-card border-slate-800 hover:border-slate-700'
+                    }">
+                        <div class="flex items-center justify-between gap-2 mb-1">
+                            <span class="font-code font-bold text-xs ${isActive ? 'text-cyan-300' : 'text-slate-400'}">
+                                ${item.number}. (${item.word.length} Huruf)
+                            </span>
+                            ${isWordCompleted ? '<span class="text-[10px] bg-emerald-500/20 text-emerald-300 border border-emerald-500/30 px-2 py-0.5 rounded-full font-bold">Terjawab</span>' : ''}
+                        </div>
+                        <p class="text-xs ${isActive ? 'text-white font-semibold' : 'text-slate-300'} line-clamp-2 leading-snug">
+                            ${item.clue}
+                        </p>
+                    </div>
+                `;
+
+                if (item.orientation === 'across') {
+                    acrossContainer.innerHTML += cardHtml;
+                } else {
+                    downContainer.innerHTML += cardHtml;
+                }
+            });
+
+            // Update Header Clue Banner
+            const currentWord = PUZZLE_WORDS[activeWordIndex];
+            document.getElementById('clue-badge').innerText = `${currentWord.number}${currentWord.orientation === 'across' ? 'M' : 'N'}`;
+            document.getElementById('clue-direction-label').innerText = `${currentWord.orientation === 'across' ? 'Mendatar' : 'Menurun'} (${currentWord.word.length} Huruf)`;
+            document.getElementById('active-clue-text').innerText = currentWord.clue;
+
+            // Update Progress Counter
+            let completedCount = 0;
+            PUZZLE_WORDS.forEach(w => {
+                if (isWordCorrect(w)) completedCount++;
+            });
+            document.getElementById('completion-progress').innerText = `${completedCount}/${PUZZLE_WORDS.length} Terjawab`;
+        }
+
+        function selectWord(index) {
+            playSound('select');
+            activeWordIndex = index;
+            const word = PUZZLE_WORDS[index];
+            activeCellPos = { row: word.row, col: word.col };
+            updateGameUI();
+            focusCameraOnActiveWord();
+            showVirtualKeyboard();
+        }
+
+        function isWordCorrect(wordObj) {
+            let r = wordObj.row;
+            let c = wordObj.col;
+            for (let i = 0; i < wordObj.word.length; i++) {
+                const key = `${r},${c}`;
+                if (!gridMatrix[key] || gridMatrix[key].userLetter !== wordObj.word[i]) {
+                    return false;
+                }
+                if (wordObj.orientation === 'across') c++;
+                else r++;
+            }
+            return true;
+        }
+
+        // Physical Keyboard Event Handling
+        window.addEventListener('keydown', (e) => {
+            // Ignore typing if any modal is open or if typing inside input fields
+            if (document.querySelector('.fixed:not(.hidden)')) return;
+            if (e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA') return;
+
+            const key = e.key.toUpperCase();
+
+            if (key >= 'A' && key <= 'Z' && key.length === 1) {
+                handleUserLetterInput(key);
+            } else if (key === 'BACKSPACE') {
+                e.preventDefault();
+                handleBackspace();
+            } else if (key === ' ') {
+                // Spacebar toggles word orientation at intersection cells
+                e.preventDefault();
+                toggleOrientationAtCurrentCell();
+            } else if (key === 'ENTER') {
+                e.preventDefault();
+                checkAllAnswers();
+            } else if (key === 'TAB') {
+                e.preventDefault();
+                // Tab moves to next word in sequence
+                const nextIndex = (activeWordIndex + 1) % PUZZLE_WORDS.length;
+                selectWord(nextIndex);
+            } else if (key === 'ARROWLEFT') {
+                e.preventDefault();
+                navigateCell(0, -1);
+            } else if (key === 'ARROWRIGHT') {
+                e.preventDefault();
+                navigateCell(0, 1);
+            } else if (key === 'ARROWUP') {
+                e.preventDefault();
+                navigateCell(-1, 0);
+            } else if (key === 'ARROWDOWN') {
+                e.preventDefault();
+                navigateCell(1, 0);
+            }
+        });
+
+        // Toggle orientation between Across and Down when user presses Spacebar on an intersection
+        function toggleOrientationAtCurrentCell() {
+            const key = `${activeCellPos.row},${activeCellPos.col}`;
+            const cell = gridMatrix[key];
+            if (cell && cell.words.length > 1) {
+                playSound('select');
+                const otherWordId = cell.words.find(id => id !== PUZZLE_WORDS[activeWordIndex].id);
+                if (otherWordId !== undefined) {
+                    activeWordIndex = PUZZLE_WORDS.findIndex(w => w.id === otherWordId);
+                    updateGameUI();
+                    focusCameraOnActiveWord();
+                }
+            }
+        }
+
+        function handleVirtualKeyPress(key) {
+            if (key === 'ENTER') {
+                checkAllAnswers();
+            } else if (key === 'BACKSPACE') {
+                handleBackspace();
+            } else {
+                handleUserLetterInput(key);
+            }
+        }
+
+        function handleUserLetterInput(letter) {
+            const key = `${activeCellPos.row},${activeCellPos.col}`;
+            const cell = gridMatrix[key];
+            if (!cell) return;
+
+            cell.userLetter = letter.toUpperCase();
+            playSound('type');
+
+            // Automatically move focus to the next cell in the active word direction
+            const currentWord = PUZZLE_WORDS[activeWordIndex];
+            if (currentWord) {
+                if (currentWord.orientation === 'across') {
+                    const nextKey = `${activeCellPos.row},${activeCellPos.col + 1}`;
+                    if (gridMatrix[nextKey] && gridMatrix[nextKey].words.includes(currentWord.id)) {
+                        activeCellPos.col += 1;
+                    }
+                } else {
+                    const nextKey = `${activeCellPos.row + 1},${activeCellPos.col}`;
+                    if (gridMatrix[nextKey] && gridMatrix[nextKey].words.includes(currentWord.id)) {
+                        activeCellPos.row += 1;
+                    }
+                }
+            }
+
+            updateGameUI();
+        }
+
+        function handleBackspace() {
+            const key = `${activeCellPos.row},${activeCellPos.col}`;
+            const cell = gridMatrix[key];
+
+            if (cell && cell.userLetter !== '') {
+                cell.userLetter = '';
+            } else {
+                // Move backward in current active word if current cell is empty
+                const currentWord = PUZZLE_WORDS[activeWordIndex];
+                if (currentWord) {
+                    let prevRow = activeCellPos.row;
+                    let prevCol = activeCellPos.col;
+                    if (currentWord.orientation === 'across') {
+                        prevCol -= 1;
+                    } else {
+                        prevRow -= 1;
+                    }
+                    const prevKey = `${prevRow},${prevCol}`;
+                    if (gridMatrix[prevKey] && gridMatrix[prevKey].words.includes(currentWord.id)) {
+                        activeCellPos = { row: prevRow, col: prevCol };
+                        gridMatrix[prevKey].userLetter = '';
+                    }
+                }
+            }
+            playSound('type');
+            updateGameUI();
+        }
+
+        function navigateCell(dRow, dCol) {
+            const newRow = activeCellPos.row + dRow;
+            const newCol = activeCellPos.col + dCol;
+            const targetKey = `${newRow},${newCol}`;
+
+            if (gridMatrix[targetKey]) {
+                activeCellPos = { row: newRow, col: newCol };
+                const cell = gridMatrix[targetKey];
+                if (!cell.words.includes(PUZZLE_WORDS[activeWordIndex].id)) {
+                    activeWordIndex = PUZZLE_WORDS.findIndex(w => w.id === cell.words[0]);
+                }
+                playSound('select');
+                updateGameUI();
+                focusCameraOnActiveWord();
+            }
+        }
+
+        function useHint() {
+            const currentWord = PUZZLE_WORDS[activeWordIndex];
+            if (!currentWord) return;
+
+            let r = currentWord.row;
+            let c = currentWord.col;
+            let revealed = false;
+
+            for (let i = 0; i < currentWord.word.length; i++) {
+                const key = `${r},${c}`;
+                const cell = gridMatrix[key];
+                if (cell && cell.userLetter !== cell.correctLetter) {
+                    cell.userLetter = cell.correctLetter;
+                    revealed = true;
+                    break;
+                }
+                if (currentWord.orientation === 'across') c++;
+                else r++;
+            }
+
+            if (revealed) {
+                hintUsedCount++;
+                score = Math.max(0, score - 50);
+                updateScoreDisplay();
+                playSound('select');
+                showToast("Bantuan digunakan! Huruf terisi (-50 Poin)");
+                updateGameUI();
+            } else {
+                showToast("Kata ini sudah terisi dengan benar!");
+            }
+        }
+
+        function checkAllAnswers() {
+            let totalWords = PUZZLE_WORDS.length;
+            let correctWordsCount = 0;
+
+            PUZZLE_WORDS.forEach(word => {
+                if (isWordCorrect(word)) {
+                    correctWordsCount++;
+                }
+            });
+
+            // Calculate total score (100 pts per correct word minus 50 per hint)
+            score = Math.max(0, (correctWordsCount * 100) - (hintUsedCount * 50));
+            updateScoreDisplay();
+
+            if (correctWordsCount === totalWords) {
+                playSound('success');
+                showToast("Luar Biasa! Semua jawaban benar!");
+                setTimeout(() => {
+                    endGame(true);
+                }, 800);
+            } else {
+                playSound('select');
+                showToast(`${correctWordsCount} dari ${totalWords} kata benar. Tetap semangat!`);
+            }
+        }
+
+        function endGame(isWin) {
+            clearInterval(timerInterval);
+            playSound('win');
+
+            const timeStr = formatTime(timerSeconds);
+            document.getElementById('final-score').innerText = score;
+            document.getElementById('final-time').innerText = timeStr;
+
+            document.getElementById('summary-student-name').innerText = studentName || "Siswa";
+            document.getElementById('summary-student-class').innerText = studentClass || "Kelas 10 SMK";
+
+            const totalCells = Object.keys(gridMatrix).length;
+            let correctCells = 0;
+            Object.keys(gridMatrix).forEach(k => {
+                if (gridMatrix[k].userLetter === gridMatrix[k].correctLetter) correctCells++;
+            });
+            const accuracy = Math.round((correctCells / totalCells) * 100);
+            document.getElementById('final-accuracy').innerText = `${accuracy}%`;
+
+            // Stars Rating Calculation
+            const starsContainer = document.getElementById('stars-container');
+            let starsHtml = '';
+            let teacherNote = '';
+
+            if (accuracy >= 90 && hintUsedCount <= 2) {
+                starsHtml = '<i class="fa-solid fa-star"></i><i class="fa-solid fa-star"></i><i class="fa-solid fa-star"></i>';
+                teacherNote = `"Sangat Luar Biasa, ${studentName}! Kamu memahami konsep struktur, sifat, dan kaidah kebahasaan Teks Laporan Hasil Observasi dengan tingkat akurasi sempurna!"`;
+            } else if (accuracy >= 70) {
+                starsHtml = '<i class="fa-solid fa-star"></i><i class="fa-solid fa-star"></i><i class="fa-regular fa-star"></i>';
+                teacherNote = `"Bagus Sekali, ${studentName}! Pemahaman materi LHO kamu sudah baik. Tingkatkan lagi pemahaman istilah teknis dan verba material!"`;
+            } else {
+                starsHtml = '<i class="fa-solid fa-star"></i><i class="fa-regular fa-star"></i><i class="fa-regular fa-star"></i>';
+                teacherNote = `"Tetap Semangat, ${studentName}! Pelajari kembali rangkuman materi LHO pada tombol ringkasan untuk memantapkan pemahamanmu!"`;
+            }
+
+            starsContainer.innerHTML = starsHtml;
+            document.getElementById('teacher-feedback').innerText = teacherNote;
+
+            openModal('modal-selesai');
+        }
+
+        function startGameWithProfile(e) {
+            e.preventDefault();
+            const nameInput = document.getElementById('input-nama').value.trim();
+            const classInput = document.getElementById('input-kelas').value.trim();
+
+            if (!nameInput || !classInput) return;
+
+            studentName = nameInput;
+            studentClass = classInput;
+
+            document.getElementById('display-student-name').innerText = studentName;
+            document.getElementById('display-student-class').innerText = studentClass;
+            document.getElementById('student-badge').classList.remove('hidden');
+
+            closeModal('modal-profil');
+            startTimer();
+            showVirtualKeyboard();
+            showToast(`Selamat bermain, ${studentName}! Gunakan Keyboard Layar atau Fisik.`);
+        }
+
+        function updateScoreDisplay() {
+            document.getElementById('score-display').innerText = `${score} PKT`;
+        }
+
+        function startTimer() {
+            timerSeconds = 0;
+            clearInterval(timerInterval);
+            timerInterval = setInterval(() => {
+                timerSeconds++;
+                document.getElementById('timer-display').innerText = formatTime(timerSeconds);
+            }, 1000);
+        }
+
+        function formatTime(seconds) {
+            const m = Math.floor(seconds / 60).toString().padStart(2, '0');
+            const s = (seconds % 60).toString().padStart(2, '0');
+            return `${m}:${s}`;
+        }
+
+        function updateGameUI() {
+            renderCluesList();
+            update3DVoxelsVisuals();
+        }
+
+        function toggleVirtualKeyboard() {
+            const vk = document.getElementById('virtual-keyboard');
+            vk.classList.toggle('translate-y-full');
+        }
+
+        function showVirtualKeyboard() {
+            const vk = document.getElementById('virtual-keyboard');
+            vk.classList.remove('translate-y-full');
+        }
+
+        function openModal(id) {
+            document.getElementById(id).classList.remove('hidden');
+        }
+
+        function closeModal(id) {
+            document.getElementById(id).classList.add('hidden');
+        }
+
+        function showToast(message) {
+            const toast = document.createElement('div');
+            toast.className = 'fixed bottom-20 left-1/2 -translate-x-1/2 bg-slate-900 text-cyan-300 border border-cyan-500/40 px-4 py-2 rounded-xl shadow-2xl text-xs font-bold z-50 animate-bounce';
+            toast.innerText = message;
+            document.body.appendChild(toast);
+            setTimeout(() => toast.remove(), 2500);
+        }
+
+        function restartGame() {
+            closeModal('modal-selesai');
+            score = 0;
+            hintUsedCount = 0;
+            updateScoreDisplay();
+            startTimer();
+
+            Object.keys(gridMatrix).forEach(k => {
+                gridMatrix[k].userLetter = '';
+                gridMatrix[k].isCorrect = false;
+            });
+
+            activeWordIndex = 0;
+            activeCellPos = { row: PUZZLE_WORDS[0].row, col: PUZZLE_WORDS[0].col };
+
+            updateGameUI();
+            resetCameraView();
+        }
+
+        // Three.js Render Loop
+        function animate() {
+            requestAnimationFrame(animate);
+
+            // Smooth camera interpolation towards target
+            camera.position.x += (targetCameraPos.x - camera.position.x) * 0.05;
+            camera.position.y += (targetCameraPos.y - camera.position.y) * 0.05;
+            camera.position.z += (targetCameraPos.z - camera.position.z) * 0.05;
+            camera.lookAt(0, 0, 0);
+
+            // Subtle rotation of background ambient grid
+            if (sceneGroup) {
+                // Keep scene reactive
+            }
+
+            renderer.render(scene, camera);
+        }
+
+        // Initialize Application on Window Load
+        window.onload = function() {
+            initThreeJS();
+            build3DCrossword();
+            updateGameUI();
+
+            // Show registration modal first before starting timer
+            openModal('modal-profil');
+
+            // Start loop
+            animate();
+        };
+    </script>
+</body>
+</html>
